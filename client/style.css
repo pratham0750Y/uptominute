@@ -81,13 +81,9 @@ a.card:hover{transform:translateY(-2px);border-color:var(--acc);background:var(-
 .sgl li .kn{font-size:.85em;color:var(--mute);margin-left:4px}
 
 /* radio player */
-#player{position:fixed;left:0;right:0;bottom:0;z-index:70;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:var(--bg-deep);border-top:1px solid var(--acc);box-shadow:0 -8px 24px rgba(0,0,0,.4)}
-#player[hidden]{display:none}
-#player>div{flex:1 1 160px;min-width:0}
-#player b{display:block;font-family:Marcellus,Georgia,serif;font-weight:400;font-size:14px;letter-spacing:2px;color:var(--acc)}
-#player small{font-size:13px;color:var(--mute)}
-#player small a{color:var(--acc2)}
-#vol{width:120px;padding:0;background:transparent;border:0}
+.radio-card{background:var(--card);border:1px solid var(--line);padding:16px}
+.radio-actions{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-top:12px}
+.radio-actions a{color:var(--acc2)}
 
 @media (prefers-reduced-motion:reduce){a.card{animation:none}}
 

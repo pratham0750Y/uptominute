@@ -8,10 +8,15 @@ import { openStore } from "./db.js";
 import { createAuth } from "./auth.js";
 import { createProfile } from "./profile.js";
 import { createChat } from "./chat.js";
-import { NEWS_FEEDS, TRAFFIC_FEEDS, EVENTS, CITY, BENGALURU_RADIO, KNOWN_CLOSURES, AREAS } from "./sources.js";
+import { createRadio } from "./radio.js";
+import { NEWS_FEEDS, TRAFFIC_FEEDS, EVENTS, CITY, KNOWN_CLOSURES, AREAS } from "./sources.js";
 
 loadEnv();
-const PORT = process.env.PORT || 3000;
+const PORT = Number(process.env.PORT?.trim() || 3000);
+if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
+  console.error("Could not start: PORT must be a number between 1 and 65535.");
+  process.exit(1);
+}
 const HOST = process.env.HOST || "0.0.0.0";   // 0.0.0.0 = reachable from other computers on your network; use 127.0.0.1 to keep it private
 const CLIENT = join(fileURLToPath(new URL(".", import.meta.url)), "..", "client");
 const MIME = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".json": "application/json" };
@@ -23,7 +28,7 @@ async function cached(key, ttlMs, load) {
   if (hit && Date.now() - hit.t < ttlMs) return hit.v;
   try {
     const v = await load();
-    cache.set(key, { t: Date.now() - (v && v.retrySoon ? ttlMs - 10 * 60e3 : 0), v });   // retrySoon: recheck in 10 min
+    cache.set(key, { t: Date.now(), v });
     return v;
   } catch (err) {
     if (hit) return Array.isArray(hit.v) ? hit.v : { ...hit.v, stale: true };
@@ -124,42 +129,7 @@ async function weather(lat = CITY.lat, lon = CITY.lon) {
   };
 }
 
-// ---- Bengaluru radio: fixed station list, streams looked up in radio-browser.info ----
-const DIRECTORY = "https://de1.api.radio-browser.info/json/stations/search";
-// Directory entries for one brand exist for dozens of cities, so a plain "mirchi" search (top 15 by clicks)
-// is filled with Mumbai/Delhi streams. Ask for Karnataka and "<brand> bangalore" explicitly, with a bigger limit.
-const OTHER_PLACES = /mumbai|delhi|chennai|kolkata|hyderabad|pune|ahmedabad|jaipur|lucknow|kochi|cochin|goa|punjab|gujarat|maharashtra|tamil|kerala|telangana|andhra|bhopal|indore|nagpur|patna|ranchi|chandigarh/i;
-async function searchDirectory(params) {
-  const url = `${DIRECTORY}?${params}&countrycode=IN&hidebroken=true&order=clickcount&reverse=true&limit=100`;
-  try { return await (await get(url)).json(); }
-  catch (err) { console.warn(`[radio] directory query failed (${params}): ${err.message}`); return []; }
-}
-const isPlayable = (u) => /^https?:\/\//i.test(u || "") && !/\.(m3u8|pls|m3u)(\?|$)/i.test(u);   // plain <audio> can't play these
-async function findStream(st) {
-  const queries = [];
-  for (const term of st.match) {
-    const t = encodeURIComponent(term);
-    queries.push(`name=${t}&state=karnataka`, `name=${encodeURIComponent(term + " bangalore")}`, `name=${encodeURIComponent(term + " bengaluru")}`, `name=${t}`);
-  }
-  const hits = (await Promise.all(queries.map(searchDirectory))).flat();
-  const named = hits.filter((h) => isPlayable(h.url_resolved) && st.match.some((m) => h.name.toLowerCase().includes(m)));
-  const loc = (h) => `${h.name} ${h.tags} ${h.state}`;
-  const best =
-    named.find((h) => /bangalore|bengaluru/i.test(loc(h))) ||
-    named.find((h) => /karnataka/i.test(h.state || "")) ||
-    // last resort: no location at all, but never one that clearly names another city/state
-    named.find((h) => !h.state && !OTHER_PLACES.test(loc(h)));
-  if (!best) console.warn(`[radio] no Bengaluru stream found for ${st.name} (${named.length} name matches)`);
-  return best ? best.url_resolved : null;
-}
-async function radio() {
-  const stations = await Promise.all(BENGALURU_RADIO.map(async (st) => {
-    let stream = st.stream || null;                 // optional hand-picked URL in sources.js wins
-    if (!stream) { try { stream = await findStream(st); } catch (err) { console.warn(`[radio] ${st.name}: ${err.message}`); } }
-    return { name: st.name, freq: st.freq, stream, site: st.site, tags: "FM · Bengaluru" };
-  }));
-  return { stations, retrySoon: stations.some((x) => !x.stream), source: "Bengaluru FM list, streams from radio-browser.info", fetchedAt: new Date().toISOString() };
-}
+const radio = createRadio();
 
 // ---- place search + route suggestions (OpenStreetMap Nominatim + OSRM, no keys) ----
 const trafficData = () => cached("traffic", 3 * 60e3, () => collect(TRAFFIC_FEEDS));
@@ -244,9 +214,8 @@ const API = {
     };
   },
   "/api/weather": () => cached("weather", 10 * 60e3, weather),
-  "/api/radio": () => cached("radio", 60 * 60e3, radio),
+  "/api/radio": radio,
   "/api/areas": async () => AREAS,
-  "/api/health": async () => ({ ok: true, time: new Date().toISOString() }),
 };
 const json = (res, code, body) => { res.writeHead(code, { "content-type": "application/json", "cache-control": "no-store" }); res.end(JSON.stringify(body)); };
 const chat = createChat({
@@ -263,11 +232,11 @@ try { store = await openStore(); }
 catch (e) { console.error("\nCould not start: " + e.message + "\n"); process.exit(1); }
 const auth = createAuth(store);
 const profile = createProfile(store);
-const PUBLIC = new Set(["/login.html", "/login.js", "/style.css", "/theme.js", "/api/health"]);
+const PUBLIC = new Set(["/login.html", "/login.js", "/style.css", "/theme.js"]);
 
-http.createServer(async (req, res) => {
-  const path = new URL(req.url, "http://x").pathname;
-  const qs = new URL(req.url, "http://x").searchParams;
+async function handleRequest(req, res) {
+  const { pathname: path, searchParams: qs } = new URL(req.url, "http://localhost");
+  if (path === "/api/health") return json(res, 200, { ok: true, time: new Date().toISOString() });
   if (path === "/api/login" && req.method === "POST") return auth.login(req, res, json);
   if (path === "/api/logout" && req.method === "POST") return auth.logout(req, res, json);
   if (path === "/api/signup" && req.method === "POST") return auth.signup(req, res, json);
@@ -311,7 +280,20 @@ http.createServer(async (req, res) => {
   try { body = await readFile(file); } catch { return json(res, 404, { error: "not_found" }); }
   res.writeHead(200, { "content-type": MIME[extname(file)] || "application/octet-stream" });
   res.end(body);
-}).listen(PORT, HOST, () => {
+}
+
+const server = http.createServer((req, res) => {
+  handleRequest(req, res).catch((err) => {
+    console.error("[request]", err.code || err.name);
+    if (res.headersSent) res.destroy();
+    else json(res, 500, { error: "internal_error", message: "The server could not complete the request. Please try again." });
+  });
+});
+server.on("error", (err) => {
+  console.error(`Could not listen on ${HOST}:${PORT}: ${err.code || err.message}`);
+  process.exit(1);
+});
+server.listen({ port: PORT, host: HOST }, () => {
   console.log(`Namma Bengaluru Live is running.\n  On this computer:  http://localhost:${PORT}`);
   if (HOST === "127.0.0.1" || HOST === "localhost") return console.log("  Network access is off (HOST is set to local only).");
   const lan = Object.values(networkInterfaces()).flat().filter((n) => n && n.family === "IPv4" && !n.internal);
