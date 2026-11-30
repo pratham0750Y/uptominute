@@ -1,4 +1,6 @@
-// Client: renders what the server's /api/* endpoints return. No third-party calls from the browser.
+// Client: renders the dashboard API; the browser plays radio streams directly.
+import { wireRadio } from "./radio.js";
+
 const TABS = ["Now", "News", "Traffic", "Events", "Radio", "Weather", "Account"];
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -48,7 +50,7 @@ const sortedEvents = (items, sort) => [...items].sort((a, b) => sort === "soones
   ? new Date(a.startAt) - new Date(b.startAt)
   : eventDistance(a) - eventDistance(b) || new Date(a.startAt) - new Date(b.startAt));
 const fail = (e) => `<div class="panel err">Server could not reach its source: ${esc(e.message)}. It retries automatically.</div>`;
-const setNote = (t) => ($("note").textContent = t);
+const writeNote = (t) => ($("note").textContent = t);
 
 const weatherCards = (w) => `
   <div class="card"><span class="tag">Temperature</span><div class="stat">${w.tempC}°C</div><small>${esc(w.summary)}</small></div>
@@ -58,7 +60,7 @@ const weatherCards = (w) => `
   <div class="card"><span class="tag">Wind</span><div class="stat">${w.windKmh}</div><small>km/h</small></div>`;
 
 const views = {
-  async Now() {
+  async Now(setNote) {
     setNote("A Bengaluru dashboard project · Weather and headlines come from external sources; route times are estimates, not live congestion data.");
     const [t, n, w, ev] = await Promise.allSettled([api("/api/traffic"), api("/api/news"), api(wxPath()), api("/api/events")]);
     const sectionHead = (x, link, label, count = "") => `<div class="home-section-title"><div><h2>${x}</h2>${count ? `<span class="home-count">${count}</span>` : ""}</div><button class="text-link" data-home-tab="${link}">${label}</button></div>`;
@@ -96,14 +98,14 @@ const views = {
       </div>
       ${[w, t, n, ev].filter((r) => r.status === "rejected").map((r) => fail(r.reason)).join("")}`;
   },
-  async News() {
+  async News(setNote) {
     const d = await api("/api/news");
     setNote(`${d.items.length} stories from ${d.feedsOk} feeds · updated ${ago(d.fetchedAt)}${d.stale ? " (cached)" : ""}`);
     const [lead, ...rest] = d.items;
     return `<section class="news-layout">${lead ? `<a class="news-lead" href="${esc(lead.link)}" target="_blank" rel="noopener noreferrer"><span class="tag">Top story · ${esc(lead.source)} · ${ago(lead.time)}</span><b>${esc(lead.title)}</b><span class="lead-cta">Read story ↗</span></a>` : `<div class="panel empty">No stories available right now.</div>`}
       <section class="headline-panel"><div class="list-heading"><h2>More headlines</h2><span>${rest.length} stories</span></div><div class="headline-list" id="news-list">${rest.slice(0, 8).map(newsRow).join("")}</div>${rest.length > 8 ? `<button class="more-button" id="news-more" data-next="8">Show more headlines</button>` : ""}</section></section>`;
   },
-  async Traffic() {
+  async Traffic(setNote) {
     const d = await api("/api/traffic");
     setNote(`Traffic headlines and route estimates · updated ${ago(d.fetchedAt)}${d.stale ? " (cached)" : ""}`);
     const spots = ["Silk Board Junction", "Hebbal Flyover", "Tin Factory", "Marathahalli Bridge", "KR Puram"];
@@ -111,7 +113,7 @@ const views = {
       <div class="popular-routes"><span>Popular areas</span>${spots.map((s) => `<a href="#" data-spot="${esc(s)}">${s}</a>`).join("")}</div></section>
       <section class="headline-panel traffic-headlines"><div class="list-heading"><h2>Traffic headlines</h2><span>${d.items.length} updates</span></div><div class="headline-list" id="traffic-list">${d.items.slice(0, 5).map(newsRow).join("")}</div>${d.items.length > 5 ? `<button class="more-button" id="traffic-more" data-next="5">Show more updates</button>` : d.items.length === 0 ? `<div class="panel empty">No traffic headlines available right now.</div>` : ""}</section></div>`;
   },
-  async Events() {
+  async Events(setNote) {
     const data = await api("/api/events");
     displayedEvents = data.items;
     setNote(`${data.items.length} upcoming event listings · distances use your saved weather location or central Bengaluru. Check the organizer page for current registration availability.`);
@@ -119,13 +121,14 @@ const views = {
       <div class="event-grid" id="event-grid">${sortedEvents(data.items, "nearest").map(eventCard).join("") || `<div class="panel empty">No upcoming events are listed right now.</div>`}</div>
       <p class="event-footnote">Events are curated from organizer pages. Registration availability can change; confirm details with the organizer before you go.</p>`;
   },
-  async Radio() {
+  async Radio(setNote) {
     const d = await api("/api/radio");
-    setNote(`${d.stations.length} Bengaluru FM stations. ${d.stations.filter((x) => x.stream).length} can play here; the others open the station website.`);
-    return `<div class="panel"><h3>Now playing</h3><div id="np">Pick a station</div><audio id="player" controls></audio></div>
-      <div class="grid">${d.stations.map((s, i) => `<a class="card" href="${esc(s.stream || s.site || "#")}" data-i="${i}" ${s.stream ? "" : 'target="_blank" rel="noopener"'}><span class="tag">${s.stream ? "Play here" : "Opens site"}</span>${s.freq ? `<span class="freq">${esc(s.freq)}</span>` : ""}<b>${esc(s.name)}</b><small>${esc(s.tags)}</small></a>`).join("")}</div>`;
+    const count = d.stations.filter((s) => s.stream).length;
+    setNote(`${count} of ${d.stations.length} Bengaluru FM stations have an in-page stream listed.${d.stale ? " Showing cached streams." : ""}${d.directoryUnavailable ? " The stream directory is temporarily unavailable." : ""} You can also visit each station’s website.`);
+    return `<div class="panel"><h3>Radio player</h3><div id="radio-status" role="status">${count ? "Pick a station" : "No in-page streams available right now"}</div><audio id="player" controls preload="none"></audio></div>
+      <div class="grid">${d.stations.map((s) => `<article class="card radio-card"><span class="tag">${esc(s.tags)}</span>${s.freq ? `<span class="freq">${esc(s.freq)}</span>` : ""}<b>${esc(s.name)}</b><div class="radio-actions">${s.stream ? `<button type="button" class="go" data-streams="${esc(JSON.stringify([s.stream, ...(s.alternates || [])]))}" data-station="${esc(s.name)}" aria-label="Play ${esc(s.name)}">Play</button>` : ""}<a href="${esc(s.site)}" target="_blank" rel="noopener noreferrer">Station website ↗</a></div></article>`).join("")}</div>`;
   },
-  async Weather() {
+  async Weather(setNote) {
     const [w, areas] = await Promise.all([api(wxPath()), api("/api/areas")]);
     areasList = areas;
     setNote(`WeatherAPI.com · updated ${ago(w.fetchedAt)}${w.stale ? " (cached)" : ""}. Pick an area, search a place or tap the map.`);
@@ -137,7 +140,7 @@ const views = {
       <h2 id="wxhead" style="margin:14px 0 0;font-size:20px;border-bottom:1px solid var(--line)"></h2>
       <div class="grid" id="wxcards"></div>`;
   },
-  async Account() {
+  async Account(setNote) {
     const me = await api("/api/me");
     setNote(`Signed in as ${me.user}.`);
     return `<div class="panel" style="max-width:520px"><h3>Profile & appearance</h3><p>Manage your profile photo and choose a color theme for the dashboard.</p><a class="tab" href="/account.html">Open profile settings →</a></div>
@@ -151,10 +154,22 @@ const views = {
   },
 };
 
+let renderVersion = 0;
 async function render() {
+  const version = ++renderVersion;
   routeMapHandle?.destroy(); routeMapHandle = null;
   document.querySelectorAll(".tab[data-k]").forEach((b) => b.setAttribute("aria-selected", b.dataset.k === tab));
-  try { $("view").innerHTML = await views[tab](); wire(); } catch (e) { setNote("Offline"); $("view").innerHTML = fail(e); }
+  try {
+    const html = await views[tab]((note) => { if (version === renderVersion) writeNote(note); });
+    if (version !== renderVersion) return;
+    $("player")?.pause();
+    $("view").innerHTML = html;
+    wire();
+  } catch (e) {
+    if (version !== renderVersion) return;
+    writeNote("Offline");
+    $("view").innerHTML = fail(e);
+  }
 }
 function wire() {
   document.querySelectorAll("[data-home-tab]").forEach((b) => b.onclick = () => { tab = b.dataset.homeTab; location.hash = tab; render(); window.scrollTo({ top: 0, behavior: "smooth" }); });
@@ -164,18 +179,8 @@ function wire() {
   wireRoute();
   if ($("area")) wireWeather();
   if ($("pwgo")) wirePassword();
-  const p = $("player");
-  if (p) document.querySelectorAll("[data-i]").forEach((el) => {
-    el.onclick = async (e) => {
-      const d = await api("/api/radio"), s = d.stations[el.dataset.i];
-      if (!s.stream) return;           // no stream: let the link open the station site
-      e.preventDefault();
-      const fail = () => ($("np").innerHTML = `${esc(s.name)}: this stream won't play here. <a href="${esc(s.site || "#")}" target="_blank" rel="noopener">Open its website</a>`);
-      p.onerror = fail;
-      p.src = s.stream; p.play().catch(fail);
-      $("np").textContent = s.name;
-    };
-  });
+  const player = $("player");
+  if (player) wireRadio(player, $("radio-status"), document.querySelectorAll("[data-streams]"));
 }
 
 function wireHeadlineMore(buttonId, listId, pageSize) {
@@ -242,7 +247,7 @@ const loadRouteMap = () => (routeMapReady ||= new Promise((res, rej) => {
   const js = document.createElement("script");
   js.src = "/vendor/route-map.js";
   js.onload = () => (window.RouteMapWidget ? res(window.RouteMapWidget) : fail("The route map did not start."));
-  js.onerror = () => fail("The route map is not built yet (run npm run build:map).");
+  js.onerror = () => fail("The route map could not load. Check that the prebuilt files in client/vendor are deployed.");
   document.head.append(js);
 }));
 
@@ -426,7 +431,7 @@ function wireChat() {
   addMessage("Hi! I can help with Bengaluru routes, recent news, upcoming events and weather. What are you looking for?", "assistant");
   api("/api/chat/status").then((result) => {
     aiEnabled = result.aiEnabled;
-    status.textContent = aiEnabled ? "Gemini AI · dashboard sources" : "Local data helper · add Gemini key for AI";
+    status.textContent = aiEnabled ? "Groq AI · dashboard sources" : "Local data helper";
     status.classList.toggle("local-mode", !aiEnabled);
   }).catch(() => { status.textContent = "Routes · news · events"; });
 
