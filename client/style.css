@@ -81,9 +81,10 @@ a.card:hover{transform:translateY(-2px);border-color:var(--acc);background:var(-
 .sgl li .kn{font-size:.85em;color:var(--mute);margin-left:4px}
 
 /* radio player */
-.radio-card{background:var(--card);border:1px solid var(--line);padding:16px}
+.radio-card{background:var(--card);border:1px solid var(--line);padding:16px;transition:border-color .15s,box-shadow .15s}
+.radio-card.is-playing{border-color:var(--acc);box-shadow:0 0 20px rgb(var(--g) / .2)}
 .radio-actions{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-top:12px}
-.radio-actions a{color:var(--acc2)}
+.radio-actions button:disabled{opacity:.5;cursor:not-allowed}
 
 @media (prefers-reduced-motion:reduce){a.card{animation:none}}
 
