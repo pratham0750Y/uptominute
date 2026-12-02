@@ -34,7 +34,7 @@ test("assistant uses local data without a Groq key", async (t) => {
   let calls = 0;
   setup(t, { fetch: async () => { calls++; } });
   const chat = buildChat();
-  assert.deepEqual(chat.status(), { aiEnabled: false, model: "llama-3.3-70b-versatile" });
+  assert.deepEqual(chat.status(), { aiEnabled: false, model: "openai/gpt-oss-120b" });
   const { status, result } = await send(chat, { message: "Any news?" });
   assert.equal(status, 200);
   assert.equal(result.mode, "local");
@@ -80,8 +80,28 @@ test("assistant strips reasoning tags and retries with fallback model when prima
   } });
   const { status, result } = await send(buildChat(), { message: "Any news?" });
   assert.equal(status, 200);
-  assert.deepEqual(modelsTried, ["openai/gpt-oss-120b", "llama-3.3-70b-versatile"]);
+  assert.deepEqual(modelsTried, ["openai/gpt-oss-120b", "llama-3.1-8b-instant"]);
   assert.equal(result.reply, "Bengaluru news is ready.");
+});
+
+test("assistant asks the Groq directory for a served model when configured models are retired", async (t) => {
+  const calls = [];
+  setup(t, { key: "test-api-key", fetch: async (url, options) => {
+    calls.push({ url, options });
+    if (String(url).endsWith("/models")) {
+      return Response.json({ data: [{ id: "retired-model" }, { id: "openai/gpt-oss-20b" }] });
+    }
+    const body = JSON.parse(options.body);
+    return body.model === "openai/gpt-oss-20b"
+      ? Response.json({ choices: [{ message: { content: "Directory fallback worked." } }] })
+      : Response.json({ error: { message: "Model decommissioned", code: "model_decommissioned" } }, { status: 404 });
+  } });
+  const { status, result } = await send(buildChat(), { message: "Any news?" });
+  assert.equal(status, 200);
+  assert.equal(result.mode, "groq");
+  assert.equal(result.reply, "Directory fallback worked.");
+  const triedModels = calls.filter((c) => !String(c.url).endsWith("/models")).map((c) => JSON.parse(c.options.body).model);
+  assert.ok(triedModels.includes("openai/gpt-oss-20b"));
 });
 
 test("assistant includes the local fallback when Groq fails", async (t) => {
