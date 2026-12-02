@@ -38,7 +38,7 @@ The floating **Ask Bengaluru** assistant can find route estimates, summarize cur
 To enable AI-written replies, get an API key from the [Groq console](https://console.groq.com/keys), set the following in your private `.env` file (or in the hosting service environment), and restart the server:
 ```env
 GROQ_API_KEY=your-key-here
-GROQ_MODEL=llama-3.3-70b-versatile
+GROQ_MODEL=openai/gpt-oss-120b
 ```
 `GROQ_MODEL` is optional; the example is the default. Remove the old `GEMINI_*` settings if upgrading. The key stays on the server. When enabled, the app sends the question, recent chat turns, and relevant dashboard context to Groq’s Chat Completions API. The assistant is limited to 12 requests per signed-in account per minute.
 
