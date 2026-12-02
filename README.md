@@ -30,7 +30,7 @@ The Traffic tab shows suggested routes on an embedded map (OpenStreetMap tiles, 
 The prebuilt widget is already checked into `client/vendor/`. This checkout does not include its source project, so **no map build is required** for deployment. Keep `client/vendor/` in the deployed app. The legacy `npm run build:map` command only checks that the assets are present.
 
 ## Bengaluru radio
-The Radio tab lists local FM stations. **Play** appears when the directory lists a direct HTTPS audio stream; if it fails, the player tries available alternatives. Each card also links to the station’s site. Stations with no public HTTPS audio stream can only be listened to where the station makes it available. If you maintain a verified direct HTTPS audio URL for a station, add it as `stream` in `server/sources.js`. Playlist URLs and HTTP-only streams are not played in-page.
+The Radio tab plays local Bengaluru FM stations directly inside the website’s audio player without sending listeners to external sites. The server looks up streams from Radio Browser and proxies HTTP, HTTPS, playlist (`.pls`/`.m3u`) and HLS (`.m3u8`) streams through `/api/radio/stream` so stations play in-page even on HTTPS deployments. If a stream fails, the player automatically tries available alternates. You can also set a verified stream URL as `stream` in `server/sources.js` to prefer it over directory results.
 
 ## Bengaluru assistant
 The floating **Ask Bengaluru** assistant can find route estimates, summarize current news, list upcoming events and answer weather/traffic questions from this dashboard's sources. It works as a basic local data helper without an AI key or when Groq cannot answer.
@@ -54,7 +54,8 @@ Route answers are estimates, not live congestion data. Event listings are curate
 | GET /api/traffic | traffic advisory headlines | 3 min |
 | GET /api/events | curated upcoming Bengaluru events | maintained in `server/sources.js` |
 | GET /api/weather | temp, humidity, wind, AQI (WeatherAPI.com) | 10 min |
-| GET /api/radio | Bengaluru FM stations and any available HTTPS stream URLs (Radio Browser) | up to 1 h |
+| GET /api/radio | Bengaluru FM stations with in-website stream URLs (Radio Browser) | up to 1 h |
+| GET /api/radio/stream?src= | server-side audio stream proxy for in-website radio playback | none |
 | GET /api/places?q= | place suggestions inside Bengaluru (OpenStreetMap) | 24 h |
 | GET /api/route?from=&to= | up to 3 routes, ranked, with closure and advisory warnings and map coordinates (OSRM) | none |
 | POST /api/chat | Bengaluru assistant; route/news/events/weather context, optional Groq response | per user rate limited |

@@ -270,6 +270,7 @@ async function handleRequest(req, res) {
     try { return json(res, 200, await weatherAt(+qs.get("lat"), +qs.get("lon"))); }
     catch (err) { return json(res, err.status || 502, { error: err.status ? "bad_request" : "upstream_unavailable", message: err.message }); }
   }
+  if (path === "/api/radio/stream" && req.method === "GET") return radio.stream(req, res, qs.get("src"), json);
   if (API[path]) {
     try { return json(res, 200, await API[path]()); }
     catch (err) { return json(res, 502, { error: "upstream_unavailable", message: err.message }); }

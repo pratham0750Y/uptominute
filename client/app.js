@@ -1,4 +1,4 @@
-// Client: renders the dashboard API; the browser plays radio streams directly.
+// Client: renders the dashboard API and plays Bengaluru radio streams in-page.
 import { wireRadio } from "./radio.js";
 
 const TABS = ["Now", "News", "Traffic", "Events", "Radio", "Weather", "Account"];
@@ -124,9 +124,9 @@ const views = {
   async Radio(setNote) {
     const d = await api("/api/radio");
     const count = d.stations.filter((s) => s.stream).length;
-    setNote(`${count} of ${d.stations.length} Bengaluru FM stations have an in-page stream listed.${d.stale ? " Showing cached streams." : ""}${d.directoryUnavailable ? " The stream directory is temporarily unavailable." : ""} You can also visit each station’s website.`);
-    return `<div class="panel"><h3>Radio player</h3><div id="radio-status" role="status">${count ? "Pick a station" : "No in-page streams available right now"}</div><audio id="player" controls preload="none"></audio></div>
-      <div class="grid">${d.stations.map((s) => `<article class="card radio-card"><span class="tag">${esc(s.tags)}</span>${s.freq ? `<span class="freq">${esc(s.freq)}</span>` : ""}<b>${esc(s.name)}</b><div class="radio-actions">${s.stream ? `<button type="button" class="go" data-streams="${esc(JSON.stringify([s.stream, ...(s.alternates || [])]))}" data-station="${esc(s.name)}" aria-label="Play ${esc(s.name)}">Play</button>` : ""}<a href="${esc(s.site)}" target="_blank" rel="noopener noreferrer">Station website ↗</a></div></article>`).join("")}</div>`;
+    setNote(`${count} of ${d.stations.length} Bengaluru FM stations available to listen right here on this website.${d.stale ? " Showing cached streams." : ""}${d.directoryUnavailable ? " The stream directory is temporarily unavailable." : ""}`);
+    return `<div class="panel"><h3>Radio player</h3><div id="radio-status" role="status">${count ? "Pick a station to listen here" : "No streams available right now"}</div><audio id="player" controls preload="none"></audio></div>
+      <div class="grid">${d.stations.map((s) => `<article class="card radio-card"><span class="tag">${esc(s.tags)}</span>${s.freq ? `<span class="freq">${esc(s.freq)}</span>` : ""}<b>${esc(s.name)}</b><div class="radio-actions">${s.stream ? `<button type="button" class="go" data-streams="${esc(JSON.stringify([s.stream, ...(s.alternates || [])]))}" data-station="${esc(s.name)}" aria-label="Play ${esc(s.name)}">Play</button>` : `<button type="button" class="go" disabled>Unavailable</button>`}</div></article>`).join("")}</div>`;
   },
   async Weather(setNote) {
     const [w, areas] = await Promise.all([api(wxPath()), api("/api/areas")]);
@@ -162,7 +162,9 @@ async function render() {
   try {
     const html = await views[tab]((note) => { if (version === renderVersion) writeNote(note); });
     if (version !== renderVersion) return;
-    $("player")?.pause();
+    const prevPlayer = $("player");
+    if (prevPlayer?._stopRadio) prevPlayer._stopRadio();
+    else prevPlayer?.pause();
     $("view").innerHTML = html;
     wire();
   } catch (e) {
@@ -463,6 +465,10 @@ function wireChat() {
       } else if (!response.ok) {
         addMessage(result.message || "I couldn't reach the assistant. Please try again.", "assistant");
       } else {
+        if (result.mode === "groq" || result.aiEnabled) {
+          status.textContent = "Groq AI · dashboard sources";
+          status.classList.remove("local-mode");
+        }
         addMessage(result.reply || "I couldn't form a response from the available data.", "assistant", result.sources || []);
         history.push({ role: "assistant", text: result.reply || "" });
       }
