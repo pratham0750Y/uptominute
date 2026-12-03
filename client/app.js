@@ -45,7 +45,7 @@ const eventDate = (e) => {
   const from = new Date(e.startAt).toLocaleDateString("en-IN", opts), to = new Date(e.endAt).toLocaleDateString("en-IN", opts);
   return from === to ? from : `${from} – ${to}`;
 };
-const eventCard = (e) => `<article class="event-card"><div class="event-date"><b>${new Date(e.startAt).toLocaleDateString("en-IN", { day: "2-digit", timeZone: "Asia/Kolkata" })}</b><span>${new Date(e.startAt).toLocaleDateString("en-IN", { month: "short", timeZone: "Asia/Kolkata" })}</span></div><div class="event-info"><span class="tag">${esc(e.category)} · ${eventDistance(e)} km away</span><h3>${esc(e.title)}</h3><p>${eventDate(e)} · ${esc(e.area)} · ${esc(e.venue)}</p><small>${esc(e.registrationNote || e.price || "Check registration availability")}</small></div><a class="event-register" href="${esc(e.registration)}" target="_blank" rel="noopener noreferrer">${esc(e.registrationLabel)} ↗</a></article>`;
+const eventCard = (e) => `<a class="event-card" href="${esc(e.registration)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(e.title)} — open event website"><div class="event-date"><b>${new Date(e.startAt).toLocaleDateString("en-IN", { day: "2-digit", timeZone: "Asia/Kolkata" })}</b><span>${new Date(e.startAt).toLocaleDateString("en-IN", { month: "short", timeZone: "Asia/Kolkata" })}</span></div><div class="event-info"><span class="tag">${esc(e.category)} · ${eventDistance(e)} km away</span><h3>${esc(e.title)}</h3><p>${eventDate(e)} · ${esc(e.area)} · ${esc(e.venue)}</p><small>${esc(e.registrationNote || e.price || "Check registration availability")}</small></div><span class="event-register">${esc(e.registrationLabel)} ↗</span></a>`;
 const sortedEvents = (items, sort) => [...items].sort((a, b) => sort === "soonest"
   ? new Date(a.startAt) - new Date(b.startAt)
   : eventDistance(a) - eventDistance(b) || new Date(a.startAt) - new Date(b.startAt));
@@ -119,7 +119,7 @@ const views = {
     setNote(`${data.items.length} upcoming event listings · distances use your saved weather location or central Bengaluru. Check the organizer page for current registration availability.`);
     return `<div class="events-toolbar"><span>${data.items.length} upcoming events</span><label for="event-sort">Sort by <select id="event-sort"><option value="nearest">Nearest to me</option><option value="soonest">Happening soonest</option></select></label></div>
       <div class="event-grid" id="event-grid">${sortedEvents(data.items, "nearest").map(eventCard).join("") || `<div class="panel empty">No upcoming events are listed right now.</div>`}</div>
-      <p class="event-footnote">Events are curated from organizer pages. Registration availability can change; confirm details with the organizer before you go.</p>`;
+      <p class="event-footnote">${data.source === "live" ? "Listings are refreshed automatically from Google Events and a curated list." : "Events are curated from organizer pages."} Registration availability can change; confirm details with the organizer before you go.</p>`;
   },
   async Radio(setNote) {
     const d = await api("/api/radio");

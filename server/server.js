@@ -9,6 +9,7 @@ import { createAuth } from "./auth.js";
 import { createProfile } from "./profile.js";
 import { createChat } from "./chat.js";
 import { createRadio } from "./radio.js";
+import { createEvents } from "./events.js";
 import { NEWS_FEEDS, TRAFFIC_FEEDS, EVENTS, CITY, KNOWN_CLOSURES, AREAS } from "./sources.js";
 
 loadEnv();
@@ -201,20 +202,17 @@ async function suggestRoutes(fromQ, toQ) {
   return { from: a.name, to: b.name, peak, routes, fetchedAt: new Date().toISOString() };
 }
 
+// ---- events: live from SerpApi (if SERPAPI_KEY is set), curated list as fallback ----
+const liveEvents = createEvents({
+  curated: EVENTS, areas: AREAS, city: CITY,
+  file: join(CLIENT, "..", "data", "events-cache.json"),
+});
+
 // ---- routing ----
 const API = {
   "/api/news": () => cached("news", 5 * 60e3, () => collect(NEWS_FEEDS)),
   "/api/traffic": () => trafficData(),
-  "/api/events": async () => {
-    const now = Date.now();
-    return {
-      checkedAt: new Date(now).toISOString(),
-      // Keep events that are upcoming or still in progress; drop them once they have ended.
-      items: EVENTS.filter((event) => new Date(event.endAt || event.startAt).getTime() > now
-        && (!event.registrationDeadline || new Date(event.registrationDeadline).getTime() > now))
-        .sort((a, b) => new Date(a.startAt) - new Date(b.startAt)),
-    };
-  },
+  "/api/events": () => liveEvents.get(),
   "/api/weather": () => cached("weather", 10 * 60e3, weather),
   "/api/radio": radio,
   "/api/areas": async () => AREAS,

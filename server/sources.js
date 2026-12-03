@@ -60,6 +60,41 @@ export const EVENTS = [
     registration: "https://press.fourseasons.com/bengaluru/hotel-news/2026/festive-season", registrationLabel: "Festive calendar",
     price: "Check event page",
   },
+  {
+    id: "yuvan-shankar-raja-2026", title: "Yuvan Shankar Raja Live in Bengaluru",
+    category: "Music", startAt: "2026-12-05T17:00:00+05:30", endAt: "2026-12-05T22:30:00+05:30",
+    venue: "NICE Grounds", area: "Bengaluru", lat: 12.9716, lon: 77.5946,
+    registration: "https://allevents.in/bangalore/music", registrationLabel: "Event listing",
+    registrationNote: "Start time approximate; confirm on the listing.", price: "Tickets on listing",
+  },
+  {
+    id: "iimb-bengaluru-jatre-2026", title: "Bengaluru Jatre at IIM Bangalore",
+    category: "Arts & culture", startAt: "2026-12-11T10:00:00+05:30", endAt: "2026-12-12T21:00:00+05:30",
+    venue: "IIM Bangalore", area: "Bannerghatta Road", lat: 12.8946, lon: 77.6009,
+    registration: "https://digest.iimb.ac.in/2026/11/iim-bangalore-to-bring-the-citys-soul-to-life-with-bengaluru-jatre-2026-on-11-12-december-2026/", registrationLabel: "Event details",
+    registrationNote: "Times approximate; see the IIMB announcement.", price: "Check event page",
+  },
+  {
+    id: "tedx-tenbroeck-2026", title: "TEDx Tenbroeck Academy",
+    category: "Talks & community", startAt: "2026-12-16T09:00:00+05:30", endAt: "2026-12-16T18:00:00+05:30",
+    venue: "Tenbroeck Academy", area: "Bengaluru", lat: 12.9716, lon: 77.5946,
+    registration: "https://www.ted.com/tedx/events/68852", registrationLabel: "Event details",
+    registrationNote: "Open to the public; times approximate.", price: "Check event page",
+  },
+  {
+    id: "four-seasons-christmas-brunch-2026", title: "Christmas Day Brunch at CUR8",
+    category: "Food & festive", startAt: "2026-12-25T12:30:00+05:30", endAt: "2026-12-25T16:00:00+05:30",
+    venue: "CUR8, Four Seasons Hotel Bengaluru", area: "Bellary Road", lat: 13.0000, lon: 77.5897,
+    registration: "https://press.fourseasons.com/bengaluru/hotel-news/2026/festive-season", registrationLabel: "Festive calendar",
+    registrationNote: "Live band, kids' activities and Santa; times approximate.", price: "Paid",
+  },
+  {
+    id: "four-seasons-nye-2026", title: "White Wonderland: New Year’s Eve Dinner",
+    category: "Food & festive", startAt: "2026-12-31T19:30:00+05:30", endAt: "2026-12-31T23:59:00+05:30",
+    venue: "Copitas, Four Seasons Hotel Bengaluru", area: "Bellary Road", lat: 13.0000, lon: 77.5897,
+    registration: "https://press.fourseasons.com/bengaluru/hotel-news/2026/festive-season", registrationLabel: "Festive calendar",
+    registrationNote: "All-white rooftop celebration; times approximate.", price: "Paid",
+  },
 ];
 
 export const CITY = { lat: 12.9716, lon: 77.5946 };
