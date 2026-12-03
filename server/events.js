@@ -88,7 +88,7 @@ export function parseSerpEvent(raw, { areas = [], city, nowMs = Date.now() } = {
     id: "live-" + createHash("sha1").update(`${title}|${dates.startAt}`).digest("hex").slice(0, 12),
     title, category: categoryFor(title), ...dates,
     venue, area: area?.name || place || "Bengaluru",
-    lat: area?.lat ?? city.lat, lon: area?.lon ?? city.lon,
+    lat: area?.lat ?? null, lon: area?.lon ?? null,   // unknown location stays null; never fake a distance
     registration, registrationLabel: ticket?.link_type === "tickets" ? "Get tickets" : "Event details",
     price: "Check event page", live: true,
   };

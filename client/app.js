@@ -33,22 +33,34 @@ const ago = (iso) => {
 };
 const newsCard = (i) => `<a class="card" href="${esc(i.link)}" target="_blank" rel="noopener noreferrer"><span class="tag">${esc(i.source)} · ${ago(i.time)}</span><b style="font-size:15px">${esc(i.title)}</b></a>`;
 const newsRow = (i) => `<a class="headline-row" href="${esc(i.link)}" target="_blank" rel="noopener noreferrer"><span><b>${esc(i.title)}</b><small>${esc(i.source)}</small></span><time>${ago(i.time)}</time></a>`;
-const eventOrigin = () => (loc && Number.isFinite(+loc.lat) && Number.isFinite(+loc.lon)) ? loc : { lat: 12.9716, lon: 77.5946 };
+let eventLoc = (() => { try { return JSON.parse(localStorage.getItem("blr-event-loc")); } catch { return null; } })();
+const validLoc = (l) => !!l && Number.isFinite(+l.lat) && Number.isFinite(+l.lon);
+const eventOrigin = () => validLoc(eventLoc) ? eventLoc : validLoc(loc) ? loc : { lat: 12.9716, lon: 77.5946 };
+const eventOriginLabel = () => validLoc(eventLoc) ? "your current location" : validLoc(loc) ? "your saved weather location" : "central Bengaluru";
+// Distance in km, or null when the event has no known location (never guess one).
 const eventDistance = (e) => {
+  if (typeof e.lat !== "number" || typeof e.lon !== "number") return null;
   const o = eventOrigin(), rad = (v) => v * Math.PI / 180;
   const dLat = rad(e.lat - o.lat), dLon = rad(e.lon - o.lon);
   const a = Math.sin(dLat / 2) ** 2 + Math.cos(rad(o.lat)) * Math.cos(rad(e.lat)) * Math.sin(dLon / 2) ** 2;
   return Math.round(6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
 };
+const eventDistanceLabel = (e) => { const d = eventDistance(e); return d === null ? "Location TBA" : d < 1 ? "under 1 km away" : `${d} km away`; };
 const eventDate = (e) => {
   const opts = { day: "numeric", month: "short", timeZone: "Asia/Kolkata" };
   const from = new Date(e.startAt).toLocaleDateString("en-IN", opts), to = new Date(e.endAt).toLocaleDateString("en-IN", opts);
   return from === to ? from : `${from} – ${to}`;
 };
-const eventCard = (e) => `<a class="event-card" href="${esc(e.registration)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(e.title)} — open event website"><div class="event-date"><b>${new Date(e.startAt).toLocaleDateString("en-IN", { day: "2-digit", timeZone: "Asia/Kolkata" })}</b><span>${new Date(e.startAt).toLocaleDateString("en-IN", { month: "short", timeZone: "Asia/Kolkata" })}</span></div><div class="event-info"><span class="tag">${esc(e.category)} · ${eventDistance(e)} km away</span><h3>${esc(e.title)}</h3><p>${eventDate(e)} · ${esc(e.area)} · ${esc(e.venue)}</p><small>${esc(e.registrationNote || e.price || "Check registration availability")}</small></div><span class="event-register">${esc(e.registrationLabel)} ↗</span></a>`;
-const sortedEvents = (items, sort) => [...items].sort((a, b) => sort === "soonest"
-  ? new Date(a.startAt) - new Date(b.startAt)
-  : eventDistance(a) - eventDistance(b) || new Date(a.startAt) - new Date(b.startAt));
+const eventCard = (e) => `<a class="event-card" href="${esc(e.registration)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(e.title)} — open event website"><div class="event-date"><b>${new Date(e.startAt).toLocaleDateString("en-IN", { day: "2-digit", timeZone: "Asia/Kolkata" })}</b><span>${new Date(e.startAt).toLocaleDateString("en-IN", { month: "short", timeZone: "Asia/Kolkata" })}</span></div><div class="event-info"><span class="tag">${esc(e.category)} · ${eventDistanceLabel(e)}</span><h3>${esc(e.title)}</h3><p>${eventDate(e)} · ${esc(e.area)} · ${esc(e.venue)}</p><small>${esc(e.registrationNote || e.price || "Check registration availability")}</small></div><span class="event-register">${esc(e.registrationLabel)} ↗</span></a>`;
+const sortedEvents = (items, sort) => [...items].sort((a, b) => {
+  const byDate = new Date(a.startAt) - new Date(b.startAt);
+  if (sort === "soonest") return byDate;
+  const da = eventDistance(a), db = eventDistance(b);
+  if (da === null || db === null) return (da === null) - (db === null) || byDate;   // unknown locations go last
+  return da - db || byDate;
+});
+const EVENTS_EMPTY = `<div class="panel empty">No upcoming events are listed right now.</div>`;
+const eventGridHtml = (sort) => sortedEvents(displayedEvents, sort).map(eventCard).join("") || EVENTS_EMPTY;
 const fail = (e) => `<div class="panel err">Server could not reach its source: ${esc(e.message)}. It retries automatically.</div>`;
 const writeNote = (t) => ($("note").textContent = t);
 
@@ -116,9 +128,10 @@ const views = {
   async Events(setNote) {
     const data = await api("/api/events");
     displayedEvents = data.items;
-    setNote(`${data.items.length} upcoming event listings · distances use your saved weather location or central Bengaluru. Check the organizer page for current registration availability.`);
+    setNote(`${data.items.length} upcoming event listings · tap “Use my location” to sort by distance from you. Check the organizer page for current registration availability.`);
     return `<div class="events-toolbar"><span>${data.items.length} upcoming events</span><label for="event-sort">Sort by <select id="event-sort"><option value="nearest">Nearest to me</option><option value="soonest">Happening soonest</option></select></label></div>
-      <div class="event-grid" id="event-grid">${sortedEvents(data.items, "nearest").map(eventCard).join("") || `<div class="panel empty">No upcoming events are listed right now.</div>`}</div>
+      <div class="event-origin"><button type="button" class="go" id="event-locate">📍 Use my location</button><span id="event-origin" role="status">Distances from ${eventOriginLabel()}</span></div>
+      <div class="event-grid" id="event-grid">${eventGridHtml("nearest")}</div>
       <p class="event-footnote">${data.source === "live" ? "Listings are refreshed automatically from Google Events and a curated list." : "Events are curated from organizer pages."} Registration availability can change; confirm details with the organizer before you go.</p>`;
   },
   async Radio(setNote) {
@@ -177,7 +190,7 @@ function wire() {
   document.querySelectorAll("[data-home-tab]").forEach((b) => b.onclick = () => { tab = b.dataset.homeTab; location.hash = tab; render(); window.scrollTo({ top: 0, behavior: "smooth" }); });
   wireHeadlineMore("news-more", "news-list", 8);
   wireHeadlineMore("traffic-more", "traffic-list", 5);
-  if ($("event-sort")) $("event-sort").onchange = () => { $("event-grid").innerHTML = sortedEvents(displayedEvents, $("event-sort").value).map(eventCard).join("") || `<div class="panel empty">No upcoming events are listed right now.</div>`; };
+  if ($("event-sort")) { $("event-sort").onchange = () => { $("event-grid").innerHTML = eventGridHtml($("event-sort").value); }; wireEventLocation(); }
   wireRoute();
   if ($("area")) wireWeather();
   if ($("pwgo")) wirePassword();
@@ -319,6 +332,28 @@ function paintWx(w) {
   $("wxcards").innerHTML = weatherCards(w);
   const sel = $("area"), i = areasList.findIndex((x) => x.name === a.name);
   sel.value = a.km < 1 && i >= 0 ? String(i) : "";
+}
+
+// Asks the browser for the visitor's position (once automatically, then via the button) and re-sorts events.
+function wireEventLocation() {
+  const btn = $("event-locate"), label = $("event-origin");
+  const repaint = () => { label.textContent = `Distances from ${eventOriginLabel()}`; $("event-grid").innerHTML = eventGridHtml($("event-sort").value); };
+  const ask = () => {
+    if (!navigator.geolocation) { label.textContent = `This browser has no location support. Distances from ${eventOriginLabel()}`; return; }
+    btn.disabled = true; label.textContent = "Finding your location…";
+    navigator.geolocation.getCurrentPosition(
+      (p) => { eventLoc = { lat: +p.coords.latitude.toFixed(4), lon: +p.coords.longitude.toFixed(4) }; try { localStorage.setItem("blr-event-loc", JSON.stringify(eventLoc)); } catch {} btn.disabled = false; repaint(); },
+      () => { btn.disabled = false; label.textContent = `Location permission was denied. Distances from ${eventOriginLabel()}`; },
+      { timeout: 10000, maximumAge: 300000 });
+  };
+  btn.onclick = ask;
+  (async () => {   // ask automatically on the first visit, or silently when permission was already granted
+    if (validLoc(eventLoc)) return;
+    let state = "prompt";
+    try { state = (await navigator.permissions.query({ name: "geolocation" })).state; } catch {}
+    let asked = false; try { asked = !!localStorage.getItem("blr-event-asked"); } catch {}
+    if (state === "granted" || (state === "prompt" && !asked)) { try { localStorage.setItem("blr-event-asked", "1"); } catch {} ask(); }
+  })();
 }
 
 async function applyLoc(l) {

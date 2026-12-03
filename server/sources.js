@@ -16,7 +16,8 @@ export const TRAFFIC_FEEDS = [
 // Curated Bengaluru events, refreshed 3 Dec 2026 from organizer and news pages.
 // The server hides an event once it has ended (endAt) or its registrationDeadline has passed,
 // so old entries disappear on their own, but new ones must be added here by hand.
-// Always set a real endAt; events without one would be hidden after they start.
+// Use lat: null, lon: null when the venue location is not known (the app then shows "Location TBA"
+// instead of a made-up distance). Always set a real endAt; events without one would be hidden after they start.
 export const EVENTS = [
   {
     id: "bengaluru-jatre-2026", title: "Bengaluru Jatre: 10-day city festival",
@@ -42,14 +43,14 @@ export const EVENTS = [
   {
     id: "bengaluru-book-fair-2026", title: "Bengaluru Book Fair",
     category: "Arts & culture", startAt: "2026-12-11T10:00:00+05:30", endAt: "2026-12-13T20:00:00+05:30",
-    venue: "Venue to be announced", area: "Bengaluru", lat: 12.9716, lon: 77.5946,
+    venue: "Venue to be announced", area: "Bengaluru", lat: null, lon: null,
     registration: "https://www.deccanherald.com/india/karnataka/bengaluru/gba-to-host-10-day-bengaluru-jatre-across-200-venues-4229019", registrationLabel: "Festival details",
     registrationNote: "Part of Bengaluru Jatre; venue not yet announced.", price: "Check event page",
   },
   {
     id: "times-bengaluru-marathon-2026", title: "Times Internet Bengaluru Marathon 2026",
     category: "Sports & fitness", startAt: "2026-12-13T06:00:00+05:30", endAt: "2026-12-13T13:00:00+05:30",
-    venue: "Bengaluru (check route and start point)", area: "Bengaluru", lat: 12.9716, lon: 77.5946,
+    venue: "Bengaluru (check route and start point)", area: "Bengaluru", lat: null, lon: null,
     registration: "https://allevents.in/bangalore/times-internet-bengaluru-marathon-2026/200030436616504", registrationLabel: "Event listing",
     price: "Check event page",
   },
@@ -63,7 +64,7 @@ export const EVENTS = [
   {
     id: "yuvan-shankar-raja-2026", title: "Yuvan Shankar Raja Live in Bengaluru",
     category: "Music", startAt: "2026-12-05T17:00:00+05:30", endAt: "2026-12-05T22:30:00+05:30",
-    venue: "NICE Grounds", area: "Bengaluru", lat: 12.9716, lon: 77.5946,
+    venue: "NICE Grounds, Madavara", area: "Madavara (Tumkur Road)", lat: 13.0690, lon: 77.4780,
     registration: "https://allevents.in/bangalore/music", registrationLabel: "Event listing",
     registrationNote: "Start time approximate; confirm on the listing.", price: "Tickets on listing",
   },
@@ -77,7 +78,7 @@ export const EVENTS = [
   {
     id: "tedx-tenbroeck-2026", title: "TEDx Tenbroeck Academy",
     category: "Talks & community", startAt: "2026-12-16T09:00:00+05:30", endAt: "2026-12-16T18:00:00+05:30",
-    venue: "Tenbroeck Academy", area: "Bengaluru", lat: 12.9716, lon: 77.5946,
+    venue: "Tenbroeck Academy", area: "Bengaluru", lat: null, lon: null,
     registration: "https://www.ted.com/tedx/events/68852", registrationLabel: "Event details",
     registrationNote: "Open to the public; times approximate.", price: "Check event page",
   },

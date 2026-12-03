@@ -35,6 +35,9 @@ test("maps an event, matches the area, prefers ticket links, rejects unsafe URLs
   assert.equal(e.lat, 12.9784);
   assert.equal(e.registration, "https://tix.example.com/1");
   assert.equal(e.registrationLabel, "Get tickets");
+  const unknown = parseSerpEvent(raw({ address: ["Some Hall", "Hosur, Bengaluru"], venue: { name: "Some Hall" } }), { areas, city, nowMs: NOW });
+  assert.equal(unknown.lat, null);   // unknown venue location is null, not the city centre
+  assert.equal(unknown.lon, null);
   assert.equal(parseSerpEvent(raw({ ticket_info: [], link: "javascript:alert(1)" }), { areas, city, nowMs: NOW }), null);
 });
 
