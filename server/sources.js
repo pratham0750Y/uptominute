@@ -13,51 +13,52 @@ export const TRAFFIC_FEEDS = [
   { name: "Traffic police", url: gn("Bengaluru Traffic Police when:2d") },
 ];
 
-// Curated Bengaluru events with registration pages verified on 4 Nov 2026.
-// Keep dates and registration state current; entries without a registrationDeadline
-// should be checked with the organizer before being marked unavailable.
+// Curated Bengaluru events, refreshed 3 Dec 2026 from organizer and news pages.
+// The server hides an event once it has ended (endAt) or its registrationDeadline has passed,
+// so old entries disappear on their own, but new ones must be added here by hand.
+// Always set a real endAt; events without one would be hidden after they start.
 export const EVENTS = [
   {
-    id: "krishna-to-kaveri-2026", title: "Krishna to Kaveri: Karnataka’s Cultural Confluences",
-    category: "Arts & culture", startAt: "2026-11-07T11:00:00+05:30", endAt: "2026-11-08T20:00:00+05:30",
-    venue: "Bangalore International Centre", area: "Domlur", lat: 12.9615, lon: 77.6387,
-    registration: "https://bangaloreinternationalcentre.org/event/k2k26-day-1/", registrationLabel: "Event details & RSVP",
+    id: "bengaluru-jatre-2026", title: "Bengaluru Jatre: 10-day city festival",
+    category: "Arts & culture", startAt: "2026-12-04T11:00:00+05:30", endAt: "2026-12-13T21:00:00+05:30",
+    venue: "Brigade Road, MG Road & venues citywide", area: "Central Bengaluru", lat: 12.9756, lon: 77.6068,
+    registration: "https://www.deccanherald.com/india/karnataka/bengaluru/gba-to-host-10-day-bengaluru-jatre-across-200-venues-4229019", registrationLabel: "Festival details",
+    registrationNote: "200+ free cultural programmes; closing show at Manekshaw Parade Grounds on 13 Dec.", price: "Mostly free",
+  },
+  {
+    id: "phoenix-festival-vijay-prakash-2026", title: "Phoenix Festival with Vijay Prakash",
+    category: "Music", startAt: "2026-12-05T17:00:00+05:30", endAt: "2026-12-05T22:00:00+05:30",
+    venue: "Phoenix Mall of Asia", area: "Yelahanka", lat: 13.0780, lon: 77.5880,
+    registration: "https://allevents.in/bangalore/festival", registrationLabel: "Event listing",
+    registrationNote: "Start time approximate; confirm on the listing.", price: "Check event page",
+  },
+  {
+    id: "observabilitycon-bengaluru-2026", title: "ObservabilityCON on the Road",
+    category: "Technology", startAt: "2026-12-08T09:00:00+05:30", endAt: "2026-12-08T18:00:00+05:30",
+    venue: "Conrad Bengaluru", area: "Ulsoor", lat: 12.9830, lon: 77.6200,
+    registration: "https://grafana.com/events/observabilitycon-on-the-road/bengaluru/", registrationLabel: "Register",
     price: "Check event page",
   },
   {
-    id: "nafems-india-2026", title: "NAFEMS India Conference",
-    category: "Technology", startAt: "2026-11-17T09:00:00+05:30", endAt: "2026-11-18T18:00:00+05:30",
-    venue: "Hyatt Centric Hebbal", area: "Hebbal", lat: 13.0358, lon: 77.5913,
-    registration: "https://nafems.duointernet.com/events/nafems/2026/nafems-india-conference/", registrationLabel: "Register",
-    registrationDeadline: "2026-11-09T23:59:00+05:30", price: "Paid",
+    id: "bengaluru-book-fair-2026", title: "Bengaluru Book Fair",
+    category: "Arts & culture", startAt: "2026-12-11T10:00:00+05:30", endAt: "2026-12-13T20:00:00+05:30",
+    venue: "Venue to be announced", area: "Bengaluru", lat: 12.9716, lon: 77.5946,
+    registration: "https://www.deccanherald.com/india/karnataka/bengaluru/gba-to-host-10-day-bengaluru-jatre-across-200-venues-4229019", registrationLabel: "Festival details",
+    registrationNote: "Part of Bengaluru Jatre; venue not yet announced.", price: "Check event page",
   },
   {
-    id: "bengaluru-tech-summit-2026", title: "Bengaluru Tech Summit",
-    category: "Technology", startAt: "2026-11-17T09:00:00+05:30", endAt: "2026-11-19T18:00:00+05:30",
-    venue: "Bangalore International Exhibition Centre", area: "Tumkur Road", lat: 13.0688, lon: 77.4769,
-    registration: "https://bengalurutechsummit.com/", registrationLabel: "Registration & details",
+    id: "times-bengaluru-marathon-2026", title: "Times Internet Bengaluru Marathon 2026",
+    category: "Sports & fitness", startAt: "2026-12-13T06:00:00+05:30", endAt: "2026-12-13T13:00:00+05:30",
+    venue: "Bengaluru (check route and start point)", area: "Bengaluru", lat: 12.9716, lon: 77.5946,
+    registration: "https://allevents.in/bangalore/times-internet-bengaluru-marathon-2026/200030436616504", registrationLabel: "Event listing",
     price: "Check event page",
   },
   {
-    id: "wordcamp-bengaluru-2026", title: "WordCamp Bengaluru 2026",
-    category: "Community", startAt: "2026-11-21T09:00:00+05:30", endAt: "2026-11-22T18:00:00+05:30",
-    venue: "St. Joseph’s Boys’ High School", area: "Museum Road", lat: 12.9688, lon: 77.6033,
-    registration: "https://bengaluru.wordcamp.org/2026/tickets/", registrationLabel: "Get tickets",
-    price: "Tickets available",
-  },
-  {
-    id: "ieee-wie-ils-2026", title: "IEEE Women in Engineering Leadership Summit",
-    category: "Technology & community", startAt: "2026-11-27T09:00:00+05:30", endAt: "2026-11-28T18:00:00+05:30",
-    venue: "The Chancery Pavilion", area: "Residency Road", lat: 12.9685, lon: 77.6017,
-    registration: "https://wieils.ieee.org/2026-bangaloreindia/", registrationLabel: "Register & details",
+    id: "four-seasons-christmas-market-2026", title: "Christmas Market at The Lounge",
+    category: "Food & festive", startAt: "2026-12-15T10:00:00+05:30", endAt: "2026-12-31T22:00:00+05:30",
+    venue: "Four Seasons Hotel Bengaluru", area: "Bellary Road", lat: 13.0000, lon: 77.5897,
+    registration: "https://press.fourseasons.com/bengaluru/hotel-news/2026/festive-season", registrationLabel: "Festive calendar",
     price: "Check event page",
-  },
-  {
-    id: "n-sprite-2026", title: "N-SPRITE International Conference on Suicide Prevention",
-    category: "Health & wellbeing", startAt: "2026-11-30T09:00:00+05:30", endAt: "2026-12-03T18:00:00+05:30",
-    venue: "NIMHANS Convention Centre", area: "Hosur Road", lat: 12.9437, lon: 77.5965,
-    registration: "https://www.nspriteconference.com/", registrationLabel: "Register & details",
-    registrationNote: "Regular rate through 10 Nov; late and spot registration after.", price: "Check event page",
   },
 ];
 

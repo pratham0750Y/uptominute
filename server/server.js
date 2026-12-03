@@ -209,8 +209,10 @@ const API = {
     const now = Date.now();
     return {
       checkedAt: new Date(now).toISOString(),
-      items: EVENTS.filter((event) => new Date(event.startAt).getTime() > now
-        && (!event.registrationDeadline || new Date(event.registrationDeadline).getTime() > now)),
+      // Keep events that are upcoming or still in progress; drop them once they have ended.
+      items: EVENTS.filter((event) => new Date(event.endAt || event.startAt).getTime() > now
+        && (!event.registrationDeadline || new Date(event.registrationDeadline).getTime() > now))
+        .sort((a, b) => new Date(a.startAt) - new Date(b.startAt)),
     };
   },
   "/api/weather": () => cached("weather", 10 * 60e3, weather),
