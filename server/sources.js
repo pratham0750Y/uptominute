@@ -13,103 +13,66 @@ export const TRAFFIC_FEEDS = [
   { name: "Traffic police", url: gn("Bengaluru Traffic Police when:2d") },
 ];
 
-// Curated Bengaluru events, refreshed 3 Dec 2026 from organizer and news pages.
-// The server hides an event once it has ended (endAt) or its registrationDeadline has passed,
-// so old entries disappear on their own, but new ones must be added here by hand.
-// Use lat: null, lon: null when the venue location is not known (the app then shows "Location TBA"
-// instead of a made-up distance). Always set a real endAt; events without one would be hidden after they start.
+// Curated Bengaluru events with registration pages verified on 4 Nov 2026.
+// Keep dates and registration state current; entries without a registrationDeadline
+// should be checked with the organizer before being marked unavailable.
 export const EVENTS = [
   {
-    id: "bengaluru-jatre-2026", title: "Bengaluru Jatre: 10-day city festival",
-    category: "Arts & culture", startAt: "2026-12-04T11:00:00+05:30", endAt: "2026-12-13T21:00:00+05:30",
-    venue: "Brigade Road, MG Road & venues citywide", area: "Central Bengaluru", lat: 12.9756, lon: 77.6068,
-    registration: "https://www.deccanherald.com/india/karnataka/bengaluru/gba-to-host-10-day-bengaluru-jatre-across-200-venues-4229019", registrationLabel: "Festival details",
-    registrationNote: "200+ free cultural programmes; closing show at Manekshaw Parade Grounds on 13 Dec.", price: "Mostly free",
-  },
-  {
-    id: "phoenix-festival-vijay-prakash-2026", title: "Phoenix Festival with Vijay Prakash",
-    category: "Music", startAt: "2026-12-05T17:00:00+05:30", endAt: "2026-12-05T22:00:00+05:30",
-    venue: "Phoenix Mall of Asia", area: "Yelahanka", lat: 13.0780, lon: 77.5880,
-    registration: "https://allevents.in/bangalore/festival", registrationLabel: "Event listing",
-    registrationNote: "Start time approximate; confirm on the listing.", price: "Check event page",
-  },
-  {
-    id: "observabilitycon-bengaluru-2026", title: "ObservabilityCON on the Road",
-    category: "Technology", startAt: "2026-12-08T09:00:00+05:30", endAt: "2026-12-08T18:00:00+05:30",
-    venue: "Conrad Bengaluru", area: "Ulsoor", lat: 12.9830, lon: 77.6200,
-    registration: "https://grafana.com/events/observabilitycon-on-the-road/bengaluru/", registrationLabel: "Register",
+    id: "krishna-to-kaveri-2026", title: "Krishna to Kaveri: Karnataka’s Cultural Confluences",
+    category: "Arts & culture", startAt: "2026-11-07T11:00:00+05:30", endAt: "2026-11-08T20:00:00+05:30",
+    venue: "Bangalore International Centre", area: "Domlur", lat: 12.9615, lon: 77.6387,
+    registration: "https://bangaloreinternationalcentre.org/event/k2k26-day-1/", registrationLabel: "Event details & RSVP",
     price: "Check event page",
   },
   {
-    id: "bengaluru-book-fair-2026", title: "Bengaluru Book Fair",
-    category: "Arts & culture", startAt: "2026-12-11T10:00:00+05:30", endAt: "2026-12-13T20:00:00+05:30",
-    venue: "Venue to be announced", area: "Bengaluru", lat: null, lon: null,
-    registration: "https://www.deccanherald.com/india/karnataka/bengaluru/gba-to-host-10-day-bengaluru-jatre-across-200-venues-4229019", registrationLabel: "Festival details",
-    registrationNote: "Part of Bengaluru Jatre; venue not yet announced.", price: "Check event page",
+    id: "nafems-india-2026", title: "NAFEMS India Conference",
+    category: "Technology", startAt: "2026-11-17T09:00:00+05:30", endAt: "2026-11-18T18:00:00+05:30",
+    venue: "Hyatt Centric Hebbal", area: "Hebbal", lat: 13.0358, lon: 77.5913,
+    registration: "https://nafems.duointernet.com/events/nafems/2026/nafems-india-conference/", registrationLabel: "Register",
+    registrationDeadline: "2026-11-09T23:59:00+05:30", price: "Paid",
   },
   {
-    id: "times-bengaluru-marathon-2026", title: "Times Internet Bengaluru Marathon 2026",
-    category: "Sports & fitness", startAt: "2026-12-13T06:00:00+05:30", endAt: "2026-12-13T13:00:00+05:30",
-    venue: "Bengaluru (check route and start point)", area: "Bengaluru", lat: null, lon: null,
-    registration: "https://allevents.in/bangalore/times-internet-bengaluru-marathon-2026/200030436616504", registrationLabel: "Event listing",
+    id: "bengaluru-tech-summit-2026", title: "Bengaluru Tech Summit",
+    category: "Technology", startAt: "2026-11-17T09:00:00+05:30", endAt: "2026-11-19T18:00:00+05:30",
+    venue: "Bangalore International Exhibition Centre", area: "Tumkur Road", lat: 13.0688, lon: 77.4769,
+    registration: "https://bengalurutechsummit.com/", registrationLabel: "Registration & details",
     price: "Check event page",
   },
   {
-    id: "four-seasons-christmas-market-2026", title: "Christmas Market at The Lounge",
-    category: "Food & festive", startAt: "2026-12-15T10:00:00+05:30", endAt: "2026-12-31T22:00:00+05:30",
-    venue: "Four Seasons Hotel Bengaluru", area: "Bellary Road", lat: 13.0000, lon: 77.5897,
-    registration: "https://press.fourseasons.com/bengaluru/hotel-news/2026/festive-season", registrationLabel: "Festive calendar",
+    id: "wordcamp-bengaluru-2026", title: "WordCamp Bengaluru 2026",
+    category: "Community", startAt: "2026-11-21T09:00:00+05:30", endAt: "2026-11-22T18:00:00+05:30",
+    venue: "St. Joseph’s Boys’ High School", area: "Museum Road", lat: 12.9688, lon: 77.6033,
+    registration: "https://bengaluru.wordcamp.org/2026/tickets/", registrationLabel: "Get tickets",
+    price: "Tickets available",
+  },
+  {
+    id: "ieee-wie-ils-2026", title: "IEEE Women in Engineering Leadership Summit",
+    category: "Technology & community", startAt: "2026-11-27T09:00:00+05:30", endAt: "2026-11-28T18:00:00+05:30",
+    venue: "The Chancery Pavilion", area: "Residency Road", lat: 12.9685, lon: 77.6017,
+    registration: "https://wieils.ieee.org/2026-bangaloreindia/", registrationLabel: "Register & details",
     price: "Check event page",
   },
   {
-    id: "yuvan-shankar-raja-2026", title: "Yuvan Shankar Raja Live in Bengaluru",
-    category: "Music", startAt: "2026-12-05T17:00:00+05:30", endAt: "2026-12-05T22:30:00+05:30",
-    venue: "NICE Grounds, Madavara", area: "Madavara (Tumkur Road)", lat: 13.0690, lon: 77.4780,
-    registration: "https://allevents.in/bangalore/music", registrationLabel: "Event listing",
-    registrationNote: "Start time approximate; confirm on the listing.", price: "Tickets on listing",
-  },
-  {
-    id: "iimb-bengaluru-jatre-2026", title: "Bengaluru Jatre at IIM Bangalore",
-    category: "Arts & culture", startAt: "2026-12-11T10:00:00+05:30", endAt: "2026-12-12T21:00:00+05:30",
-    venue: "IIM Bangalore", area: "Bannerghatta Road", lat: 12.8946, lon: 77.6009,
-    registration: "https://digest.iimb.ac.in/2026/11/iim-bangalore-to-bring-the-citys-soul-to-life-with-bengaluru-jatre-2026-on-11-12-december-2026/", registrationLabel: "Event details",
-    registrationNote: "Times approximate; see the IIMB announcement.", price: "Check event page",
-  },
-  {
-    id: "tedx-tenbroeck-2026", title: "TEDx Tenbroeck Academy",
-    category: "Talks & community", startAt: "2026-12-16T09:00:00+05:30", endAt: "2026-12-16T18:00:00+05:30",
-    venue: "Tenbroeck Academy", area: "Bengaluru", lat: null, lon: null,
-    registration: "https://www.ted.com/tedx/events/68852", registrationLabel: "Event details",
-    registrationNote: "Open to the public; times approximate.", price: "Check event page",
-  },
-  {
-    id: "four-seasons-christmas-brunch-2026", title: "Christmas Day Brunch at CUR8",
-    category: "Food & festive", startAt: "2026-12-25T12:30:00+05:30", endAt: "2026-12-25T16:00:00+05:30",
-    venue: "CUR8, Four Seasons Hotel Bengaluru", area: "Bellary Road", lat: 13.0000, lon: 77.5897,
-    registration: "https://press.fourseasons.com/bengaluru/hotel-news/2026/festive-season", registrationLabel: "Festive calendar",
-    registrationNote: "Live band, kids' activities and Santa; times approximate.", price: "Paid",
-  },
-  {
-    id: "four-seasons-nye-2026", title: "White Wonderland: New Year’s Eve Dinner",
-    category: "Food & festive", startAt: "2026-12-31T19:30:00+05:30", endAt: "2026-12-31T23:59:00+05:30",
-    venue: "Copitas, Four Seasons Hotel Bengaluru", area: "Bellary Road", lat: 13.0000, lon: 77.5897,
-    registration: "https://press.fourseasons.com/bengaluru/hotel-news/2026/festive-season", registrationLabel: "Festive calendar",
-    registrationNote: "All-white rooftop celebration; times approximate.", price: "Paid",
+    id: "n-sprite-2026", title: "N-SPRITE International Conference on Suicide Prevention",
+    category: "Health & wellbeing", startAt: "2026-11-30T09:00:00+05:30", endAt: "2026-12-03T18:00:00+05:30",
+    venue: "NIMHANS Convention Centre", area: "Hosur Road", lat: 12.9437, lon: 77.5965,
+    registration: "https://www.nspriteconference.com/", registrationLabel: "Register & details",
+    registrationNote: "Regular rate through 10 Nov; late and spot registration after.", price: "Check event page",
   },
 ];
 
 export const CITY = { lat: 12.9716, lon: 77.5946 };
 
-// Bengaluru FM stations played directly in the website audio player.
-// Optionally add a station's verified audio stream URL as `stream` to prefer it over directory results.
+// Bengaluru FM stations. Match terms include common directory name variants;
+// stream lookup still requires Bengaluru/Karnataka metadata to avoid linking another city's station.
 export const BENGALURU_RADIO = [
-  { name: "Radio City", freq: "91.1", match: ["radio city", "radiocity", "91.1 radio city"] },
-  { name: "Radio Mirchi", freq: "98.3", match: ["mirchi", "radio mirchi", "mirchi 98.3"] },
-  { name: "Red FM", freq: "93.5", match: ["red fm", "redfm", "93.5 red"] },
-  { name: "BIG FM", freq: "92.7", match: ["big fm", "bigfm", "big 92.7"] },
-  { name: "Fever 104", freq: "104.0", match: ["fever", "fever fm", "fever 104", "104 fever"] },
-  { name: "Radio Indigo", freq: "91.9", match: ["indigo", "radio indigo", "indigo 91.9", "91.9 indigo"] },
-  { name: "AIR FM Rainbow", freq: "101.3", match: ["rainbow", "air fm", "akashvani", "vividh bharati", "air bengaluru", "air bangalore"] },
+  { name: "Radio City", freq: "91.1", match: ["radio city", "91.1 radio city"], site: "https://www.radiocity.in" },
+  { name: "Radio Mirchi", freq: "98.3", match: ["mirchi", "radio mirchi", "mirchi 98.3"], site: "https://www.radiomirchi.com" },
+  { name: "Red FM", freq: "93.5", match: ["red fm", "redfm", "93.5 red"], site: "https://www.redfmindia.in" },
+  { name: "BIG FM", freq: "92.7", match: ["big fm", "big 92.7"], site: "https://www.bigfm.in" },
+  { name: "Fever 104", freq: "104.0", match: ["fever", "fever fm", "104 fever"], site: "https://www.fever104.com" },
+  { name: "Radio Indigo", freq: "91.9", match: ["indigo", "radio indigo", "91.9 indigo"], site: "https://www.radioindigo.in" },
+  { name: "AIR FM Rainbow", freq: "101.3", match: ["rainbow", "air fm", "akashvani rainbow", "vividh bharati"], site: "https://newsonair.gov.in" },
 ];
 
 // Known long-running closures (from news reports, Oct 2026). Update as they change.

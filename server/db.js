@@ -24,48 +24,34 @@ const NEW_USER_COLUMNS = {
 };
 
 function explain(e, cfg) {
-  if (["ECONNREFUSED", "ETIMEDOUT", "ENOTFOUND", "EAI_AGAIN", "EHOSTUNREACH"].includes(e.code))
-    return `Cannot reach MySQL at ${cfg.host}:${cfg.port}. Check that MySQL is running and reachable from the app service. See the hosting setup in README.md.`;
+  if (e.code === "ECONNREFUSED" || e.code === "ETIMEDOUT" || e.code === "ENOTFOUND")
+    return `Cannot reach MySQL at ${cfg.host}:${cfg.port}. Is the MySQL server running? (Windows: open services.msc and start "MySQL80".)`;
   if (e.code === "ER_ACCESS_DENIED_ERROR")
-    return `MySQL refused the login for user "${cfg.user}". Check the MySQL credentials in the app service environment or local .env file.`;
+    return `MySQL refused the login for user "${cfg.user}". Check MYSQL_USER and MYSQL_PASSWORD in your .env file.`;
   if (e.code === "ER_BAD_DB_ERROR")
-    return `The database "${cfg.database}" does not exist. Create it first (see README.md).`;
+    return `The database "${cfg.database}" does not exist. Create it first (see README, step 3).`;
   return `MySQL error: ${e.code || ""} ${e.message}`.trim();
 }
 
-export function mysqlConfig(env = process.env) {
+export async function openStore() {
+  let mysql;
+  try { const mod = await import("mysql2/promise"); mysql = mod.default ?? mod; }
+  catch { throw new Error('The "mysql2" package is missing. Run: npm install'); }
+
   const cfg = {
-    host: env.MYSQL_HOST || env.MYSQLHOST || "127.0.0.1",
-    port: Number(env.MYSQL_PORT || env.MYSQLPORT || 3306),
-    user: env.MYSQL_USER || env.MYSQLUSER || "namma",
-    password: env.MYSQL_PASSWORD ?? env.MYSQLPASSWORD ?? "",
-    database: env.MYSQL_DATABASE || env.MYSQLDATABASE || "namma",
+    host: process.env.MYSQL_HOST || process.env.MYSQLHOST || "127.0.0.1",
+    port: +(process.env.MYSQL_PORT || process.env.MYSQLPORT) || 3306,
+    user: process.env.MYSQL_USER || process.env.MYSQLUSER || "namma",
+    password: process.env.MYSQL_PASSWORD ?? process.env.MYSQLPASSWORD ?? "",
+    database: process.env.MYSQL_DATABASE || process.env.MYSQLDATABASE || "namma",
     waitForConnections: true,
     connectionLimit: 5,
   };
-  const connectionUrl = env.MYSQL_URL || env.DATABASE_URL;
-  if (connectionUrl) {
-    try {
-      const url = new URL(connectionUrl);
-      if (url.protocol !== "mysql:" || !url.hostname || !url.username || url.pathname.length < 2) throw new Error();
-      cfg.host = url.hostname.replace(/^\[|\]$/g, "");
-      cfg.port = Number(url.port || 3306);
-      cfg.user = decodeURIComponent(url.username);
-      cfg.password = decodeURIComponent(url.password);
-      cfg.database = decodeURIComponent(url.pathname.slice(1));
-    } catch { throw new Error("Set MYSQL_URL or DATABASE_URL to a MySQL URL (mysql://user:password@host:3306/database)."); }
-  }
-  if (!Number.isInteger(cfg.port) || cfg.port < 1 || cfg.port > 65535)
-    throw new Error("MySQL port must be a number between 1 and 65535.");
-  if (env.MYSQL_SSL === "1") cfg.ssl = { minVersion: "TLSv1.2" };
-  return cfg;
+  if (process.env.MYSQL_SSL === "1") {
+  cfg.ssl = {
+    minVersion: "TLSv1.2"
+  };
 }
-
-export async function openStore() {
-  const cfg = mysqlConfig();
-  let mysql;
-  try { const mod = await import("mysql2/promise"); mysql = mod.default ?? mod; }
-  catch { throw new Error('Could not load the "mysql2" dependency. Run: npm ci'); }
 
   const pool = mysql.createPool(cfg);
   try {
