@@ -381,11 +381,7 @@ CONVERSATION:
 ACCURACY:
 
 - Prioritize supplied dashboard data for current information.
-- Never invent news, events, weather, traffic conditions,
   registration availability or route estimates.
-- If information is unavailable, say so.
-- Never claim to have searched the internet unless an actual
-  search was performed.
 - Clearly distinguish estimates from live information.
 
 ROUTES:
