@@ -368,6 +368,8 @@ RESPONSE STYLE:
     overwhelming the user.
 12. Keep most answers under 120 words.
 13. Make sure all the text is in same size dont give different sizes of if its for title
+14. do not use * in text
+
 CONVERSATION:
 
 - Understand follow-up questions using conversation history.
