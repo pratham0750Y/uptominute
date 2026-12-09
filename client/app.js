@@ -17,7 +17,13 @@ let displayedEvents = [];
 const st = document.createElement("style");
 st.textContent = `select{font:300 15px Jost,system-ui,sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:0;background:var(--input);color:var(--ink);flex:1 1 180px}
 #map{background:var(--bg-deep)}.leaflet-tile-pane{filter:var(--map-filter)}
-.leaflet-container{font-family:Jost,system-ui,sans-serif}.leaflet-control-attribution{background:var(--bg-deep)!important;color:var(--mute)!important}`;
+.leaflet-container{font-family:Jost,system-ui,sans-serif}.leaflet-control-attribution{background:var(--bg-deep)!important;color:var(--mute)!important}
+.chat-message.markdown-content p{margin:0 0 10px}.chat-message.markdown-content p:last-child{margin-bottom:0}
+.chat-message.markdown-content ul,.chat-message.markdown-content ol{margin:8px 0;padding-left:22px}
+.chat-message.markdown-content li{margin:4px 0}.chat-message.markdown-content strong{font-weight:700}
+.chat-message.markdown-content h2,.chat-message.markdown-content h3,.chat-message.markdown-content h4{margin:10px 0 6px;line-height:1.35}
+.chat-message.markdown-content code{padding:1px 5px;border:1px solid var(--line);border-radius:4px;background:var(--input);font-size:.92em}
+.chat-message.markdown-content a{color:var(--acc);text-decoration:underline;overflow-wrap:anywhere}`;
 document.head.append(st);
 
 async function api(path) {
@@ -432,10 +438,109 @@ function wireChat() {
   let aiEnabled = false;
 
   const scrollChat = () => { messages.scrollTop = messages.scrollHeight; };
+
+  // Render a safe subset of Markdown for assistant replies. Text is inserted
+  // through text nodes; raw HTML from the model is never interpreted.
+  const renderInlineMarkdown = (value, parent) => {
+    const pattern = /(\*\*[^*]+\*\*|__[^_]+__|`[^`]+`|\*[^*\n]+\*|_[^_\n]+_|\[[^\]]+\]\(https?:\/\/[^)\s]+\))/g;
+    let last = 0;
+    for (const match of value.matchAll(pattern)) {
+      const token = match[0];
+      const index = match.index;
+      if (index > last) parent.append(document.createTextNode(value.slice(last, index)));
+      let node;
+      if (token.startsWith("**") || token.startsWith("__")) {
+        node = document.createElement("strong");
+        node.textContent = token.slice(2, -2);
+      } else if (token.startsWith("`")) {
+        node = document.createElement("code");
+        node.textContent = token.slice(1, -1);
+      } else if (token.startsWith("*") || token.startsWith("_")) {
+        node = document.createElement("em");
+        node.textContent = token.slice(1, -1);
+      } else {
+        const link = token.match(/^\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)$/);
+        if (link) {
+          try {
+            const url = new URL(link[2]);
+            if (url.protocol === "http:" || url.protocol === "https:") {
+              node = document.createElement("a");
+              node.href = url.href;
+              node.target = "_blank";
+              node.rel = "noopener noreferrer";
+              node.textContent = link[1];
+            }
+          } catch {}
+        }
+      }
+      parent.append(node || document.createTextNode(token));
+      last = index + token.length;
+    }
+    if (last < value.length) parent.append(document.createTextNode(value.slice(last)));
+  };
+
+  const renderMarkdown = (value) => {
+    const fragment = document.createDocumentFragment();
+    const lines = String(value ?? "").replace(/\r\n?/g, "\n").split("\n");
+    let paragraph = [];
+    let list = null;
+    let listType = "";
+    const flushParagraph = () => {
+      if (!paragraph.length) return;
+      const p = document.createElement("p");
+      renderInlineMarkdown(paragraph.join(" "), p);
+      fragment.append(p);
+      paragraph = [];
+    };
+    const closeList = () => {
+      if (list) fragment.append(list);
+      list = null;
+      listType = "";
+    };
+
+    for (const rawLine of lines) {
+      const line = rawLine.trim();
+      if (!line) { flushParagraph(); closeList(); continue; }
+      const heading = line.match(/^(#{1,3})\s+(.+)$/);
+      if (heading) {
+        flushParagraph(); closeList();
+        const h = document.createElement(`h${heading[1].length + 1}`);
+        renderInlineMarkdown(heading[2], h);
+        fragment.append(h);
+        continue;
+      }
+      const bullet = line.match(/^[-*•]\s+(.+)$/);
+      const numbered = line.match(/^\d+[.)]\s+(.+)$/);
+      if (bullet || numbered) {
+        flushParagraph();
+        const nextType = bullet ? "ul" : "ol";
+        if (!list || listType !== nextType) {
+          closeList();
+          list = document.createElement(nextType);
+          listType = nextType;
+        }
+        const li = document.createElement("li");
+        renderInlineMarkdown((bullet || numbered)[1], li);
+        list.append(li);
+        continue;
+      }
+      closeList();
+      paragraph.push(line);
+    }
+    flushParagraph();
+    closeList();
+    return fragment;
+  };
+
   const addMessage = (value, role, sources = [], extra = "") => {
     const bubble = document.createElement("div");
     bubble.className = `chat-message ${role}${extra ? ` ${extra}` : ""}`;
-    bubble.textContent = value;
+    if (role === "assistant") {
+      bubble.classList.add("markdown-content");
+      bubble.append(renderMarkdown(value));
+    } else {
+      bubble.textContent = value;
+    }
     if (role === "assistant" && sources.length) {
       const list = document.createElement("div"); list.className = "chat-sources";
       for (const source of sources.slice(0, 6)) {
