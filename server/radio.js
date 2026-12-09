@@ -86,7 +86,7 @@ async function searchDirectory(query, fetchImpl) {
   for (const mirror of MIRRORS) {
     try {
       const response = await fetchImpl(`https://${mirror}.api.radio-browser.info/json/stations/search?${params}`, {
-        signal: AbortSignal.timeout(6000), headers: { "user-agent": "NammaBengaluruLive/1.0" },
+        signal: AbortSignal.timeout(6000), headers: { "user-agent": "UpToMinute/1.0" },
       });
       if (!response.ok) { await response.body?.cancel(); continue; }
       const rows = await response.json();
@@ -202,7 +202,7 @@ function openIcyStream(url, signal) {
     let settled = false;
     socket.once("connect", () => {
       const path = `${url.pathname || "/"}${url.search || ""}`;
-      socket.write(`GET ${path} HTTP/1.0\r\nHost: ${url.host}\r\nUser-Agent: NammaBengaluruLive/1.0\r\nIcy-MetaData: 0\r\nConnection: close\r\n\r\n`);
+      socket.write(`GET ${path} HTTP/1.0\r\nHost: ${url.host}\r\nUser-Agent: UpToMinute/1.0\r\nIcy-MetaData: 0\r\nConnection: close\r\n\r\n`);
     });
     socket.on("data", function onHeader(chunk) {
       headerBuf = Buffer.concat([headerBuf, chunk]);
@@ -302,7 +302,7 @@ export function createRadio({ fetchImpl = fetch, lookupImpl = lookup, stations =
         response = await fetchImpl(targetUrl.href, {
           redirect: "manual",
           signal: controller.signal,
-          headers: { "user-agent": "NammaBengaluruLive/1.0", "icy-metadata": "0", accept: "*/*" },
+          headers: { "user-agent": "UpToMinute/1.0", "icy-metadata": "0", accept: "*/*" },
         });
       } catch (err) {
         clearTimeout(connectTimer);
