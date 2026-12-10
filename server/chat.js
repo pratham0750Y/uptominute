@@ -377,6 +377,7 @@ CONVERSATION:
 - Do not dump all available dashboard information.
 - Ask for clarification only when necessary.
 - Maintain a natural conversational tone.
+- Use the available information if not available search from internet 
 
 ACCURACY:
 
